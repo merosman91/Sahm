@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>توزيع الأنصبة</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#eef3ee;--card:#fff;--ink:#14261d;--mute:#5d7066;--line:#d3ddd5;--g:#1f4d3a;--gold:#b8901c;--gold-bg:#f6edcf;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#17261d;--ink:#e8f0ea;--mute:#93a79a;--line:#2a3f33;--g:#2f7a5a;--gold:#e3b83c;--gold-bg:#3a3213;color-scheme:dark}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;line-height:1.6;padding-bottom:env(safe-area-inset-bottom,0)}
+header{background:var(--g);color:#fff;padding:18px 16px 22px}
+header h1{margin:0;font-size:1.35rem}
+header p{margin:2px 0 0;opacity:.8;font-size:.9rem}
+main{max-width:640px;margin:-12px auto 0;padding:0 12px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+h2{font-size:1rem;margin:0 0 12px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.person{display:grid;grid-template-columns:1fr 96px 44px;gap:8px;margin-bottom:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px}
+.del{background:transparent;color:var(--mute);border:1px solid var(--line);padding:0}
+.add{width:100%;background:transparent;color:var(--g);border:1.5px dashed var(--g);font-weight:600}
+@media(prefers-color-scheme:dark){.add{color:#7fd1a8;border-color:#7fd1a8}}
+.prim{background:var(--g);color:#fff;font-weight:600;width:100%}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 12px}
+.sum small{display:block;color:var(--mute);font-size:.78rem}
+.sum b{font-size:1.05rem}
+.big{grid-column:1/-1;background:var(--gold-bg)!important}
+.big b{font-size:1.4rem;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:9px 6px;text-align:start;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:.82rem}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.msg{color:var(--mute);font-size:.88rem;margin:8px 0 0}
+.err{color:#c0392b}
+#install{display:none;margin-top:12px;background:var(--gold-bg);color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts button{flex:1 1 140px}
+.wa{background:#1fa855;color:#fff;font-weight:600}
+.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>توزيع الأنصبة</h1>
+  <p>الصافي = الإجمالي − نسبة المزارع، سعر السهم = الصافي ÷ إجمالي الأسهم، ونصيب الشخص = أسهمه × سعر السهم</p>
+</header>
+<main>
+  <section>
+    <h2>المبلغ ونصيب المزارع</h2>
+    <label for="total">إجمالي المبلغ</label>
+    <input id="total" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+    <div style="margin-top:12px">
+      <label for="fval">نسبة المزارع %</label>
+      <input id="fval" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="مثال: 25">
+    </div>
+    <div style="margin-top:12px">
+      <label for="allShares">إجمالي عدد الأسهم (يُقسم عليه الصافي)</label>
+      <input id="allShares" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 100">
+    </div>
+
+  </section>
+
+  <section>
+    <h2>المساهمون</h2>
+    <div id="people"></div>
+    <button class="add" id="add" type="button">+ إضافة شخص</button>
+  </section>
+
+  <section>
+    <h2>النتيجة</h2>
+    <div class="sum">
+      <div><small>نصيب المزارع</small><b id="sFarmer">0</b></div>
+      <div><small>الصافي للتوزيع</small><b id="sNet">0</b></div>
+      <div><small>إجمالي الأسهم المُدخل</small><b id="sShares">0</b></div>
+      <div class="big"><small>سعر السهم (الصافي ÷ إجمالي الأسهم)</small><b id="sUnit">0</b></div>
+    </div>
+    <table>
+      <thead><tr><th>الاسم</th><th class="n">الأسهم</th><th class="n">النصيب</th></tr></thead>
+      <tbody id="out"></tbody>
+      <tfoot><tr><td>المجموع</td><td class="n" id="tShares">0</td><td class="n" id="tAmt">0</td></tr></tfoot>
+    </table>
+    <p class="msg" id="msg"></p>
+    <div class="acts">
+      <button class="wa" id="wa" type="button">مشاركة عبر واتساب</button>
+      <button class="prim" id="share" type="button">مشاركة أخرى</button>
+      <button class="sec" id="reset" type="button">مسح الكل</button>
+    </div>
+    <button id="install" type="button">تثبيت التطبيق على الجهاز</button>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'shares-app-v1';
+let st = { total: '', fval: '', allShares: '', people: [{ n: '', s: '' }] };
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.people) st = x; } catch (e) {}
+
+const fmt = n => (isFinite(n) ? n : 0).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const per = (s, unit) => num(s) * unit;
+const num = v => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+function calc() {
+  const total = num(st.total);
+  const f = total * Math.min(num(st.fval), 100) / 100;
+  const net = total - f;
+  const shares = st.people.reduce((a, p) => a + num(p.s), 0);
+  const all = num(st.allShares);
+  const unit = net > 0 && all > 0 ? net / all : 0;
+  return { total, f, net, shares, all, unit };
+}
+
+function render() {
+  const c = calc();
+  $('sFarmer').textContent = fmt(c.f);
+  $('sNet').textContent = fmt(Math.max(c.net, 0));
+  $('sShares').textContent = fmt(c.all);
+  $('sUnit').textContent = fmt(c.unit);
+  $('out').innerHTML = st.people.map((p, i) =>
+    `<tr><td>${esc(p.n) || 'شخص ' + (i + 1)}</td><td class="n">${fmt(num(p.s))}</td><td class="n">${fmt(per(p.s, c.unit))}</td></tr>`).join('');
+  $('tShares').textContent = fmt(c.shares);
+  $('tAmt').textContent = fmt(st.people.reduce((a, p) => a + per(p.s, c.unit), 0));
+  const m = $('msg'); m.className = 'msg';
+  if (c.net < 0) { m.textContent = 'نصيب المزارع أكبر من إجمالي المبلغ.'; m.className = 'msg err'; }
+  else if (!c.total) m.textContent = 'أدخل إجمالي المبلغ ثم أسهم كل شخص.';
+  else if (!c.all) m.textContent = 'أدخل إجمالي عدد الأسهم لحساب سعر السهم.';
+  else if (c.shares > c.all) { m.textContent = 'مجموع أسهم الأشخاص (' + fmt(c.shares) + ') أكبر من إجمالي الأسهم.'; m.className = 'msg err'; }
+  else if (!c.shares) m.textContent = 'أدخل عدد الأسهم لشخص واحد على الأقل.';
+  else m.textContent = '';
+  save();
+}
+
+function rows() {
+  $('people').innerHTML = st.people.map((p, i) =>
+    `<div class="person">
+      <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="الاسم" aria-label="اسم الشخص ${i + 1}">
+      <input data-i="${i}" data-k="s" value="${esc(String(p.s))}" type="number" inputmode="decimal" min="0" step="any" placeholder="عدد الأسهم" aria-label="عدد الأسهم">
+      <button class="del" type="button" data-del="${i}" aria-label="حذف">✕</button>
+    </div>`).join('');
+}
+
+$('people').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.k) return;
+  st.people[t.dataset.i][t.dataset.k] = t.value; render();
+});
+$('people').addEventListener('click', e => {
+  const i = e.target.dataset.del; if (i === undefined) return;
+  st.people.splice(i, 1); if (!st.people.length) st.people.push({ n: '', s: '' });
+  rows(); render();
+});
+$('add').onclick = () => { st.people.push({ n: '', s: '' }); rows(); render(); const l = $('people').querySelectorAll('input[data-k="n"]'); l[l.length - 1].focus(); };
+['total', 'fval', 'allShares'].forEach(id => $(id).addEventListener('input', () => {
+  st.total = $('total').value; st.fval = $('fval').value; st.allShares = $('allShares').value; render();
+}));
+$('reset').onclick = () => {
+  if (!confirm('مسح كل البيانات؟')) return;
+  st = { total: '', fval: '', allShares: '', people: [{ n: '', s: '' }] };
+  $('total').value = $('fval').value = $('allShares').value = ''; rows(); render();
+};
+function buildText() {
+  const c = calc();
+  return ['*توزيع الأنصبة*', 'الإجمالي: ' + fmt(c.total), 'نصيب المزارع: ' + fmt(c.f), 'الصافي: ' + fmt(c.net),
+    'إجمالي الأسهم: ' + fmt(c.all), 'سعر السهم: ' + fmt(c.unit),
+    '',
+    ...st.people.map((p, i) => `${p.n || 'شخص ' + (i + 1)}: ${fmt(num(p.s))} سهم = ${fmt(per(p.s, c.unit))}`)].join('\n');
+}
+$('wa').onclick = () => { window.open('https://wa.me/?text=' + encodeURIComponent(buildText()), '_blank', 'noopener'); };
+$('share').onclick = async () => {
+  const text = buildText();
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); alert('تم نسخ النتيجة'); } } catch (e) {}
+};
+
+let dp;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('install').style.display = 'block'; });
+$('install').onclick = async () => { if (!dp) return; dp.prompt(); await dp.userChoice; dp = null; $('install').style.display = 'none'; };
+
+$('total').value = st.total; $('fval').value = st.fval; $('allShares').value = st.allShares || ''; 
+rows(); render();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
